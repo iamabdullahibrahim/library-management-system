@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Librarian Dashboard — LibraryOS</title>
+<link rel="stylesheet" href="/css/dashboard.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="logo"><div class="logo-icon">📚</div><div class="logo-name">Library<span>OS</span></div></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item active" data-nav="dashboard" onclick="navigate('dashboard')"><span class="nav-icon">🏠</span>Dashboard</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <button class="nav-item" data-nav="issue" onclick="navigate('issue')"><span class="nav-icon">📤</span>Issue Book</button>
+      <button class="nav-item" data-nav="return" onclick="navigate('return')"><span class="nav-icon">📥</span>Return Book</button>
+      <button class="nav-item" data-nav="overdue" onclick="navigate('overdue')"><span class="nav-icon">⚠️</span>Overdue <span class="nav-badge" id="overdue-count">0</span></button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Catalog</div>
+      <button class="nav-item" data-nav="books" onclick="navigate('books')"><span class="nav-icon">📖</span>Books</button>
+      <button class="nav-item" data-nav="members" onclick="navigate('members')"><span class="nav-icon">👥</span>Members</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">More</div>
+      <button class="nav-item" data-nav="reports" onclick="navigate('reports')"><span class="nav-icon">📊</span>Reports</button>
+    </div>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="user-pill" onclick="navigate('profile')">
+      <div class="user-avatar u-avatar"></div>
+      <div class="user-info"><div class="user-name u-name"></div><div class="user-role u-role"></div></div>
+      <div class="role-dot"></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <button class="ham" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-actions">
+      <div class="icon-btn" onclick="toggleNotifPanel()">🔔<div class="notif-dot" id="notif-dot" style="display:none"></div></div>
+      <button id="theme-btn" class="theme-btn" onclick="toggleTheme()">🌙</button>
+      <div class="icon-btn" onclick="logout()">🚪</div>
+    </div>
+  </header>
+
+  <div id="notif-panel" style="display:none;position:fixed;top:70px;right:20px;width:300px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);z-index:200;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;justify-content:space-between">Notifications<button onclick="document.getElementById('notif-panel').style.display='none'" style="background:none;border:none;color:var(--muted);cursor:pointer">✕</button></div>
+    <div id="notif-list" style="max-height:360px;overflow-y:auto"></div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page-section active" id="sec-dashboard">
+      <div class="section-header">
+        <div class="section-title">Welcome, <span class="text-gold u-name"></span></div>
+        <button class="btn btn-gold" onclick="refreshDash()">🔄 Refresh</button>
+      </div>
+      <div class="stat-grid" id="dash-stats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+        <div class="card-box">
+          <div style="font-size:14px;font-weight:600;margin-bottom:14px">📈 Borrowing Trend</div>
+          <div style="height:200px"><canvas id="trend-chart"></canvas></div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-head"><div class="table-title">⚠️ Overdue Today</div></div>
+          <div class="overflow-table" style="max-height:220px;overflow-y:auto">
+            <table><thead><tr><th>Book</th><th>Member</th><th>Days</th></tr></thead><tbody id="overdue-mini"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head"><div class="table-title">🕐 Recent Borrows</div></div>
+        <div class="overflow-table">
+          <table><thead><tr><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody id="recent-borrows"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ISSUE -->
+    <div class="page-section" id="sec-issue">
+      <div class="section-header"><div class="section-title">📤 Issue a Book</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:800px">
+        <div class="card-box">
+          <div style="font-weight:600;margin-bottom:16px">Member Information</div>
+          <div class="fg mb-4"><label class="lbl">Member ID</label><input class="fi" id="issue-mid" type="number" placeholder="Enter member ID" oninput="lookupMember(this.value)"></div>
+          <div id="member-info" style="display:none;background:var(--gold-bg);border:1px solid rgba(201,162,39,.2);border-radius:10px;padding:12px;font-size:13px"></div>
+        </div>
+        <div class="card-box">
+          <div style="font-weight:600;margin-bottom:16px">Book Information</div>
+          <div class="fg mb-4"><label class="lbl">Book ID</label><input class="fi" id="issue-bid" type="number" placeholder="Enter book ID" oninput="lookupBook(this.value)"></div>
+          <div id="book-info" style="display:none;background:var(--info-bg);border:1px solid rgba(91,156,246,.2);border-radius:10px;padding:12px;font-size:13px"></div>
+        </div>
+      </div>
+      <div class="card-box" style="max-width:800px;margin-top:0">
+        <button class="btn btn-gold" onclick="issueBook()" style="width:100%;padding:14px;font-size:15px">📤 Issue Book Now</button>
+      </div>
+      <div class="table-wrap" style="margin-top:20px">
+        <div class="table-head"><div class="table-title">📋 Quick Book Search</div></div>
+        <div class="table-head" style="border-top:none;padding-top:0">
+          <input class="fi" style="width:280px" placeholder="🔍 Search books by title, author…" oninput="searchBooks(this.value)">
+        </div>
+        <div class="overflow-table"><table><thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Genre</th><th>Available</th><th>Use</th></tr></thead>
+        <tbody id="book-search-tbl"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- RETURN -->
+    <div class="page-section" id="sec-return">
+      <div class="section-header"><div class="section-title">📥 Return a Book</div></div>
+      <div class="card-box" style="max-width:500px">
+        <div class="fg mb-4"><label class="lbl">Borrow Record ID</label><input class="fi" id="ret-rid" type="number" placeholder="Enter record ID"></div>
+        <div class="fg mb-4"><label class="lbl">Payment Method</label>
+          <select class="fi" id="ret-method">
+            <option value="cash">💵 Cash</option><option value="card">💳 Card</option>
+            <option value="jazzcash">📱 JazzCash</option><option value="easypaisa">📱 Easypaisa</option>
+          </select>
+        </div>
+        <button class="btn btn-success" onclick="returnBook()" style="width:100%;padding:13px">📥 Process Return</button>
+      </div>
+      <div class="table-wrap" style="margin-top:20px">
+        <div class="table-head"><div class="table-title">📖 Active Borrows</div>
+          <input class="fi" style="width:200px" placeholder="🔍 Search…" oninput="retSearch=this.value;loadActiveBorrows()">
+        </div>
+        <div class="overflow-table">
+          <table><thead><tr><th>ID</th><th>Book</th><th>Member</th><th>Due Date</th><th>Status</th><th>Fine</th><th>Action</th></tr></thead>
+          <tbody id="active-borrows-tbl"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERDUE -->
+    <div class="page-section" id="sec-overdue">
+      <div class="section-header">
+        <div class="section-title">⚠️ Overdue Books</div>
+        <button class="btn btn-gold" onclick="notifyAll()">📢 Send Reminders</button>
+      </div>
+      <div class="table-wrap">
+        <div class="overflow-table">
+          <table><thead><tr><th>Record</th><th>Book</th><th>Member</th><th>Phone</th><th>Due Date</th><th>Days Over</th><th>Fine</th><th>Action</th></tr></thead>
+          <tbody id="overdue-tbl"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOOKS -->
+    <div class="page-section" id="sec-books">
+      <div class="section-header">
+        <div class="section-title">📖 Book Catalog</div>
+        <button class="btn btn-gold" onclick="openModal('modal-add-book')">+ Add Book</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head">
+          <div class="table-actions">
+            <input class="fi" style="width:220px" placeholder="🔍 Search…" oninput="bsearch=this.value;loadBooks(1)">
+            <select class="fi" style="width:130px" onchange="bavail=this.value;loadBooks(1)">
+              <option value="">All</option><option value="true">Available</option><option value="false">Out</option>
+            </select>
+          </div>
+          <div id="bcount" style="font-size:13px;color:var(--muted)"></div>
+        </div>
+        <div class="overflow-table">
+          <table><thead><tr><th>#</th><th>Title / Author</th><th>Genre</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="books-tbl"></tbody></table>
+        </div>
+        <div class="pagination" id="books-pg"></div>
+      </div>
+    </div>
+
+    <!-- MEMBERS -->
+    <div class="page-section" id="sec-members">
+      <div class="section-header"><div class="section-title">👥 Members</div></div>
+      <div class="table-wrap">
+        <div class="table-head">
+          <input class="fi" style="width:220px" placeholder="🔍 Search members…" oninput="msearch=this.value;loadMembers(1)">
+          <div id="mcount" style="font-size:13px;color:var(--muted)"></div>
+        </div>
+        <div class="overflow-table">
+          <table><thead><tr><th>Member</th><th>Card</th><th>Student ID</th><th>Active Borrows</th><th>Pending Fine</th><th>Actions</th></tr></thead>
+          <tbody id="members-tbl"></tbody></table>
+        </div>
+        <div class="pagination" id="members-pg"></div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page-section" id="sec-reports">
+      <div class="section-header"><div class="section-title">📊 Reports</div></div>
+      <div class="stat-grid" id="rep-stats"></div>
+      <div class="table-wrap">
+        <div class="table-head"><div class="table-title">🏆 Top Borrowed Books</div></div>
+        <div class="overflow-table">
+          <table><thead><tr><th>#</th><th>Title</th><th>Author</th><th>Borrows</th><th>Available</th></tr></thead>
+          <tbody id="top-tbl"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="page-section" id="sec-profile">
+      <div class="section-header"><div class="section-title">👤 My Profile</div></div>
+      <div style="display:grid;grid-template-columns:280px 1fr;gap:20px">
+        <div class="card-box" style="text-align:center">
+          <div class="avatar u-avatar" style="width:72px;height:72px;font-size:26px;margin:0 auto 14px"></div>
+          <div style="font-size:16px;font-weight:600" class="u-name"></div>
+          <div style="color:var(--muted);font-size:12px" class="u-role"></div>
+          <div class="divider"></div>
+          <button class="btn btn-danger" onclick="logout()" style="width:100%;justify-content:center">🚪 Logout</button>
+        </div>
+        <div class="card-box">
+          <div style="font-weight:600;margin-bottom:14px">Edit Profile</div>
+          <div class="form-grid">
+            <div class="fg"><label class="lbl">Full Name</label><input class="fi" id="prof-name"></div>
+            <div class="fg"><label class="lbl">Phone</label><input class="fi" id="prof-phone"></div>
+          </div>
+          <button class="btn btn-gold" onclick="saveProfile()" style="margin-top:12px">Save</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-add-book">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">📖 Add New Book</div><button class="modal-close" onclick="closeModal('modal-add-book')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="fg"><label class="lbl">Title *</label><input class="fi" id="b-title" placeholder="Book title"></div>
+        <div class="fg"><label class="lbl">Author *</label><input class="fi" id="b-author" placeholder="Author name"></div>
+        <div class="fg"><label class="lbl">Genre</label><input class="fi" id="b-genre" placeholder="Genre"></div>
+        <div class="fg"><label class="lbl">ISBN</label><input class="fi" id="b-isbn" placeholder="ISBN"></div>
+        <div class="fg"><label class="lbl">Copies</label><input class="fi" id="b-copies" type="number" value="1"></div>
+        <div class="fg"><label class="lbl">Year</label><input class="fi" id="b-year" type="number"></div>
+        <div class="fg" style="grid-column:1/-1"><label class="lbl">Description</label><textarea class="fi" id="b-desc" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-add-book')">Cancel</button><button class="btn btn-gold" onclick="addBook()">Add Book</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-member-detail">
+  <div class="modal" style="max-width:650px">
+    <div class="modal-head"><div class="modal-title">👤 Member History</div><button class="modal-close" onclick="closeModal('modal-member-detail')">✕</button></div>
+    <div class="modal-body" id="member-detail-body"></div>
+  </div>
+</div>
+
+<script src="/js/dashboard.js"></script>
+<script>
+guardAuth(['librarian']);
+renderUserInfo();
+
+let bsearch='',bavail='',bpage=1,msearch='',mpage=1,retSearch='';
+
+async function refreshDash(){
+  const [d,b]=await Promise.all([api('GET','/api/admin/dashboard'),api('GET','/api/borrow/stats')]);
+  if(d.success){
+    const s=d.stats;
+    document.getElementById('dash-stats').innerHTML=`
+      <div class="stat-card gold"><div class="stat-icon">📖</div><div class="stat-label">Total Books</div><div class="stat-value">${s.totalBooks}</div></div>
+      <div class="stat-card blue"><div class="stat-icon">📤</div><div class="stat-label">Active Borrows</div><div class="stat-value">${s.activeBorrows}</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-label">Overdue</div><div class="stat-value">${s.overdue}</div></div>
+      <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-label">Fines Collected</div><div class="stat-value">₨${s.totalFinesPaid.toLocaleString()}</div></div>
+    `;
+    document.getElementById('overdue-count').textContent=s.overdue;
+    if(d.trend?.length) makeChart('trend-chart','line',d.trend.map(t=>t.month),d.trend.map(t=>t.count),'Borrows');
+    document.getElementById('overdue-mini').innerHTML=d.overdueBooks?.map(r=>{
+      const days=Math.floor((new Date()-new Date(r.due_date))/(864e5));
+      return `<tr><td style="font-size:12px">${r.title}</td><td style="font-size:12px">${r.full_name}</td><td class="text-danger">${days}d</td></tr>`;
+    }).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:12px;font-size:12px">None 🎉</td></tr>';
+  }
+  if(b.success){
+    document.getElementById('recent-borrows').innerHTML=b.stats.recentActivity?.map(r=>`
+      <tr><td><div style="font-weight:500;font-size:13px">${r.title}</div></td><td style="font-size:12px">${r.full_name}</td>
+      <td style="font-size:12px">${fmtDate(r.borrow_date)}</td><td style="font-size:12px">${fmtDate(r.due_date)}</td>
+      <td>${statusBadge(r.status)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty-state">No activity</td></tr>';
+  }
+}
+
+async function lookupMember(id){
+  if(!id||id<1) return;
+  clearTimeout(lookupMember._t);
+  lookupMember._t=setTimeout(async()=>{
+    const d=await api('GET',`/api/members/${id}`);
+    const el=document.getElementById('member-info');
+    if(d.success){
+      const m=d.member,s=d.stats;
+      el.innerHTML=`<b>${m.full_name}</b> · ${m.library_card_number}<br>📧 ${m.email} · 📱 ${m.phone||'—'}<br>Active borrows: <b>${s.active_borrows}</b> / ${m.max_books} max`;
+      el.style.display='block';
+    }else{el.innerHTML=`<span class="text-danger">Member not found</span>`;el.style.display='block';}
+  },400);
+}
+async function lookupBook(id){
+  if(!id||id<1) return;
+  clearTimeout(lookupBook._t);
+  lookupBook._t=setTimeout(async()=>{
+    const d=await api('GET',`/api/books/${id}`);
+    const el=document.getElementById('book-info');
+    if(d.success){
+      const b=d.book;
+      el.innerHTML=`<b>${b.title}</b> by ${b.author}<br>Genre: ${b.genre||'—'} · ${availBadge(b.available_copies,b.total_copies)}`;
+      el.style.display='block';
+    }else{el.innerHTML=`<span class="text-danger">Book not found</span>`;el.style.display='block';}
+  },400);
+}
+async function searchBooks(q){
+  if(!q||q.length<2) return;
+  const d=await api('GET',`/api/books?search=${q}&limit=8`);
+  if(!d.success) return;
+  document.getElementById('book-search-tbl').innerHTML=d.books.map(b=>`
+    <tr><td style="font-size:12px;color:var(--muted)">${b.book_id}</td>
+    <td><div style="font-weight:500;font-size:13px">${b.title}</div></td>
+    <td style="font-size:12px">${b.author}</td>
+    <td><span class="badge badge-muted">${b.genre||'—'}</span></td>
+    <td>${availBadge(b.available_copies,b.total_copies)}</td>
+    <td><button class="btn btn-sm btn-ghost" onclick="document.getElementById('issue-bid').value=${b.book_id};lookupBook(${b.book_id})">Use</button></td></tr>`).join('');
+}
+async function issueBook(){
+  const book_id=parseInt(document.getElementById('issue-bid').value),member_id=parseInt(document.getElementById('issue-mid').value);
+  if(!book_id||!member_id) return toast('Enter Member ID and Book ID','error');
+  const d=await api('POST','/api/borrow/issue',{book_id,member_id});
+  if(d.success){toast(`✅ ${d.message}`);loadActiveBorrows();}
+  else toast(d.message,'error');
+}
+async function returnBook(){
+  const record_id=parseInt(document.getElementById('ret-rid').value),payment_method=document.getElementById('ret-method').value;
+  if(!record_id) return toast('Enter a Record ID','error');
+  const d=await api('POST','/api/borrow/return',{record_id,payment_method});
+  if(d.success){toast(`✅ Returned! Fine: ₨${d.fine}`);loadActiveBorrows();}
+  else toast(d.message,'error');
+}
+async function loadActiveBorrows(){
+  const d=await api('GET',`/api/borrow?status=borrowed&search=${retSearch}&limit=20`);
+  if(!d.success) return;
+  document.getElementById('active-borrows-tbl').innerHTML=d.records.map(r=>`
+    <tr>
+      <td>#${r.record_id}</td>
+      <td><div style="font-weight:500;font-size:13px">${r.title}</div></td>
+      <td style="font-size:12px">${r.member_name}</td>
+      <td style="font-size:12px;${r.due_date<new Date().toISOString().split('T')[0]?'color:var(--danger);font-weight:600':''}">${fmtDate(r.due_date)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${r.fine>0?`<span class="text-danger">₨${r.fine}</span>`:'—'}</td>
+      <td><button class="btn btn-sm btn-success" onclick="document.getElementById('ret-rid').value=${r.record_id}">Select</button></td>
+    </tr>`).join('')||'<tr><td colspan="7" class="empty-state">No active borrows</td></tr>';
+}
+function init_return(){ loadActiveBorrows(); }
+
+async function init_overdue(){
+  const d=await api('GET','/api/borrow/overdue');
+  if(!d.success) return;
+  document.getElementById('overdue-tbl').innerHTML=d.records.map(r=>{
+    const days=Math.floor((new Date()-new Date(r.due_date))/(864e5));
+    return `<tr>
+      <td>#${r.record_id}</td>
+      <td style="font-size:13px;font-weight:500">${r.title}</td>
+      <td style="font-size:12px">${r.full_name}</td>
+      <td style="font-size:12px">${r.phone||'—'}</td>
+      <td class="text-danger">${fmtDate(r.due_date)}</td>
+      <td class="text-danger font-bold">${days} days</td>
+      <td class="text-danger">₨${r.current_fine}</td>
+      <td><button class="btn btn-sm btn-success" onclick="document.getElementById('ret-rid').value=${r.record_id};navigate('return')">Return</button></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="8" class="empty-state">No overdue! 🎉</td></tr>';
+}
+async function notifyAll(){
+  const d=await api('POST','/api/admin/notifications/broadcast',{title:'⚠️ Overdue Book Reminder',message:'Please return your overdue book immediately. Fine: PKR 5/day.',type:'overdue',target:'overdue'});
+  if(d.success) toast(d.message); else toast(d.message,'error');
+}
+
+async function loadBooks(page=1){
+  bpage=page;
+  const d=await api('GET',`/api/books?page=${page}&limit=15&search=${bsearch}&available=${bavail}`);
+  if(!d.success) return;
+  document.getElementById('bcount').textContent=`${d.total} books`;
+  document.getElementById('books-tbl').innerHTML=d.books.map((b,i)=>`
+    <tr><td style="color:var(--muted)">${(page-1)*15+i+1}</td>
+    <td><div style="font-weight:500;font-size:13px">${b.title}</div><div style="font-size:11px;color:var(--muted)">${b.author}</div></td>
+    <td><span class="badge badge-muted">${b.genre||'—'}</span></td>
+    <td>${availBadge(b.available_copies,b.total_copies)}</td>
+    <td>${b.available_copies>0?'<span class="badge badge-green">Available</span>':'<span class="badge badge-red">Out</span>'}</td>
+    <td><div class="flex gap-2">
+      <button class="btn btn-sm btn-ghost" onclick="quickIssue(${b.book_id})">📤 Issue</button>
+      <button class="btn btn-sm btn-ghost" onclick="editBook(${b.book_id})">✏️</button>
+    </div></td></tr>`).join('');
+  renderPagination('books-pg',page,d.pages,loadBooks);
+}
+function init_books(){ loadBooks(1); }
+function quickIssue(id){ document.getElementById('issue-bid').value=id; lookupBook(id); navigate('issue'); }
+async function addBook(){
+  const body={title:v('b-title'),author:v('b-author'),genre:v('b-genre'),isbn:v('b-isbn'),total_copies:parseInt(v('b-copies'))||1,year:parseInt(v('b-year'))||null,description:v('b-desc')};
+  if(!body.title||!body.author) return toast('Title and author required','error');
+  const d=await api('POST','/api/books',body);
+  if(d.success){toast('Book added!');closeModal('modal-add-book');loadBooks(bpage);}
+  else toast(d.message,'error');
+}
+async function editBook(id){
+  const d=await api('GET',`/api/books/${id}`);
+  if(!d.success) return;
+  // Inline edit via prompt for simplicity
+  const b=d.book;
+  const newCopies=window.prompt(`Edit copies for "${b.title}" (current: ${b.total_copies})`,b.total_copies);
+  if(newCopies!==null){
+    const r=await api('PUT',`/api/books/${id}`,{total_copies:parseInt(newCopies)});
+    if(r.success){toast('Updated!');loadBooks(bpage);}
+    else toast(r.message,'error');
+  }
+}
+
+async function loadMembers(page=1){
+  mpage=page;
+  const d=await api('GET',`/api/members?page=${page}&limit=15&search=${msearch}`);
+  if(!d.success) return;
+  document.getElementById('mcount').textContent=`${d.total} members`;
+  document.getElementById('members-tbl').innerHTML=d.members.map(m=>`
+    <tr>
+      <td>
+        <div class="flex items-center gap-2">
+          <div class="avatar">${initials(m.full_name)}</div>
+          <div><div style="font-weight:500;font-size:13px">${m.full_name}</div><div style="font-size:11px;color:var(--muted)">${m.email}</div></div>
+        </div>
+      </td>
+      <td style="font-size:12px">${m.library_card_number}</td>
+      <td style="font-size:12px;color:var(--muted)">${m.student_id||'—'}</td>
+      <td><span class="badge ${m.active_borrows>0?'badge-blue':'badge-muted'}">${m.active_borrows} active</span></td>
+      <td class="${m.pending_fines>0?'text-danger':''}">${m.pending_fines>0?`₨${m.pending_fines}`:'—'}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="viewMember(${m.member_id})">👁 View</button></td>
+    </tr>`).join('');
+  renderPagination('members-pg',page,d.pages,loadMembers);
+}
+function init_members(){ loadMembers(1); }
+async function viewMember(id){
+  const d=await api('GET',`/api/members/${id}`);
+  if(!d.success) return;
+  const{member:m,borrows,stats:s}=d;
+  document.getElementById('member-detail-body').innerHTML=`
+    <div style="margin-bottom:14px"><b>${m.full_name}</b> · ${m.library_card_number}<br><span style="color:var(--muted);font-size:12px">${m.email} · ${m.phone||'—'}</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+      <div class="card-box" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--gold)">${s.total_borrows}</div><div style="font-size:11px;color:var(--muted)">Total</div></div>
+      <div class="card-box" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--info)">${s.active_borrows}</div><div style="font-size:11px;color:var(--muted)">Active</div></div>
+      <div class="card-box" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--danger)">₨${s.pending_fines}</div><div style="font-size:11px;color:var(--muted)">Pending Fine</div></div>
+    </div>
+    <div class="overflow-table"><table style="font-size:12px">
+      <thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th><th>Fine</th></tr></thead>
+      <tbody>${borrows.map(b=>`<tr><td>${b.title}</td><td>${fmtDate(b.borrow_date)}</td><td>${fmtDate(b.due_date)}</td><td>${statusBadge(b.status)}</td><td>${b.fine?`₨${b.fine}`:'—'}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px">No borrows</td></tr>'}</tbody>
+    </table></div>`;
+  openModal('modal-member-detail');
+}
+
+async function init_reports(){
+  const [d,r]=await Promise.all([api('GET','/api/admin/dashboard'),api('GET','/api/admin/reports')]);
+  if(d.success){
+    const s=d.stats;
+    document.getElementById('rep-stats').innerHTML=`
+      <div class="stat-card gold"><div class="stat-icon">📖</div><div class="stat-label">Total Books</div><div class="stat-value">${s.totalBooks}</div></div>
+      <div class="stat-card blue"><div class="stat-icon">📤</div><div class="stat-label">Active Borrows</div><div class="stat-value">${s.activeBorrows}</div></div>
+      <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-label">Revenue</div><div class="stat-value">₨${s.totalFinesPaid.toLocaleString()}</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-label">Overdue</div><div class="stat-value">${s.overdue}</div></div>
+    `;
+  }
+  if(r.success){
+    document.getElementById('top-tbl').innerHTML=r.topBorrowed.map((b,i)=>`
+      <tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="font-weight:500;font-size:13px">${b.title}</td><td style="font-size:12px;color:var(--muted)">${b.author}</td>
+      <td><span class="badge badge-gold">${b.borrow_count}</span></td>
+      <td>${availBadge(0,0)}</td></tr>`).join('');
+  }
+}
+
+async function init_profile(){
+  const d=await api('GET','/api/auth/me');
+  if(!d.success) return;
+  document.getElementById('prof-name').value=d.user.full_name||'';
+  document.getElementById('prof-phone').value=d.user.phone||'';
+}
+async function saveProfile(){
+  const d=await api('PUT','/api/profile',{full_name:document.getElementById('prof-name').value,phone:document.getElementById('prof-phone').value});
+  if(d.success) toast('Profile updated!'); else toast(d.message,'error');
+}
+function toggleNotifPanel(){ const p=document.getElementById('notif-panel'); p.style.display=p.style.display==='none'?'block':'none'; if(p.style.display==='block') loadNotifications(); }
+function v(id){ return document.getElementById(id)?.value?.trim()||''; }
+function renderPagination(cid,page,pages,cb){
+  if(pages<=1){document.getElementById(cid).innerHTML='';return;}
+  let h=`<button class="pg-btn" ${page<=1?'disabled':''} onclick="${cb.name}(${page-1})">‹</button>`;
+  for(let i=1;i<=pages;i++) if(i===1||i===pages||Math.abs(i-page)<=1) h+=`<button class="pg-btn ${i===page?'active':''}" onclick="${cb.name}(${i})">${i}</button>`;
+  h+=`<button class="pg-btn" ${page>=pages?'disabled':''} onclick="${cb.name}(${page+1})">›</button>`;
+  document.getElementById(cid).innerHTML=h;
+}
+
+renderUserInfo();
+refreshDash();
+loadNotifications();
+setInterval(loadNotifications,30000);
+const hash=location.hash.slice(1);
+if(hash) navigate(hash); else navigate('dashboard');
+</script>
+</body>
+</html>

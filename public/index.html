@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LibraryOS — Smart Library Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080d1a;--bg2:#0e1628;--card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);--gold:#c9a227;--gold2:#e8c04a;--text:#e8eaf0;--muted:#8892a4;--danger:#e05c6b;--success:#3ecf8e;--info:#5b9cf6;--r:14px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.bg-art{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 60% at 20% 0%,rgba(201,162,39,0.09) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 50% at 80% 100%,rgba(91,156,246,0.07) 0%,transparent 60%)}
+.bg-art::after{content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.018'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E")}
+.wrap{position:relative;z-index:1;min-height:100vh;display:flex}
+.left{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px 80px;border-right:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:56px}
+.brand-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 24px rgba(201,162,39,0.3)}
+.brand-name{font-family:'Playfair Display',serif;font-size:28px;font-weight:700}
+.brand-name span{color:var(--gold)}
+h1{font-family:'Playfair Display',serif;font-size:50px;font-weight:700;line-height:1.15;margin-bottom:22px}
+h1 em{color:var(--gold);font-style:italic}
+.hero-sub{color:var(--muted);font-size:16px;line-height:1.75;max-width:420px;margin-bottom:44px}
+.feats{display:flex;flex-direction:column;gap:14px}
+.feat{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+.feat-icon{width:34px;height:34px;background:var(--card);border:1px solid var(--border);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.stats{display:flex;gap:32px;margin-top:52px;padding-top:36px;border-top:1px solid var(--border)}
+.sn{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:var(--gold)}
+.sl{font-size:12px;color:var(--muted);margin-top:3px}
+.right{width:500px;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px}
+.card{width:100%;max-width:420px;animation:fadeUp .45s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:11px;padding:4px;margin-bottom:28px}
+.tab{flex:1;padding:10px;text-align:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:8px;cursor:pointer;transition:all .2s}
+.tab.on{background:var(--gold);color:#000;font-weight:600}
+.form{display:none}.form.on{display:block}
+.ftitle{font-family:'Playfair Display',serif;font-size:25px;font-weight:700;margin-bottom:6px}
+.fsub{color:var(--muted);font-size:13px;margin-bottom:24px}
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.fi{width:100%;padding:12px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;transition:all .2s;outline:none}
+.fi::placeholder{color:var(--muted)}.fi:focus{border-color:var(--gold);background:rgba(201,162,39,0.05);box-shadow:0 0 0 3px rgba(201,162,39,0.1)}
+.ig{position:relative}.ig .fi{padding-right:42px}
+.iico{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--muted);cursor:pointer;font-size:17px;user-select:none}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:10px;color:#000;font-size:15px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;margin-top:6px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(201,162,39,.35)}.btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.ffoot{text-align:center;margin-top:18px;font-size:13px;color:var(--muted)}.ffoot a{color:var(--gold);text-decoration:none;font-weight:500}
+.alert{padding:11px 14px;border-radius:9px;font-size:13px;margin-bottom:14px;display:none}.alert.on{display:block}
+.ae{background:rgba(224,92,107,.12);border:1px solid rgba(224,92,107,.3);color:#e05c6b}
+.as{background:rgba(62,207,142,.12);border:1px solid rgba(62,207,142,.3);color:#3ecf8e}
+.flink{float:right;font-size:12px;color:var(--gold);text-decoration:none}
+.cr{display:flex;align-items:center;gap:7px;margin-top:6px}
+.cr input{accent-color:var(--gold);width:15px;height:15px}
+.cr label{font-size:13px;color:var(--muted)}
+.pbar{height:4px;border-radius:2px;margin-top:7px;transition:all .3s;background:var(--border);width:0}
+.ql{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.qb{padding:5px 11px;border-radius:18px;font-size:12px;cursor:pointer;border:1px solid;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .2s;background:transparent}
+.qb:hover{transform:scale(1.04)}
+.qa{border-color:rgba(224,92,107,.4);color:#e05c6b}.qb_{border-color:rgba(91,156,246,.4);color:#5b9cf6}.qs{border-color:rgba(62,207,142,.4);color:#3ecf8e}
+.otp-row{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.otp-i{width:46px;height:50px;text-align:center;font-size:20px;font-weight:700;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);outline:none}
+.otp-i:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.1)}
+.spin{display:inline-block;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.left{display:none}.right{width:100%}}
+</style>
+</head>
+<body>
+<div class="bg-art"></div>
+<div class="wrap">
+  <div class="left">
+    <div class="brand"><div class="brand-icon">📚</div><div class="brand-name">Library<span>OS</span></div></div>
+    <h1>The <em>Smarter</em> Way<br>to Manage<br>Your Library.</h1>
+    <p class="hero-sub">A complete university library platform — books, members, borrowing, fines, analytics & more. All in one place.</p>
+    <div class="feats">
+      <div class="feat"><div class="feat-icon">📖</div>Complete book catalog with CRUD & search</div>
+      <div class="feat"><div class="feat-icon">👥</div>Admin, Librarian & Student role dashboards</div>
+      <div class="feat"><div class="feat-icon">📊</div>Real-time analytics, reports & charts</div>
+      <div class="feat"><div class="feat-icon">⏰</div>Auto overdue fines (PKR 5/day) & alerts</div>
+      <div class="feat"><div class="feat-icon">🔖</div>Reservations, wishlist & notifications</div>
+    </div>
+    <div class="stats">
+      <div><div class="sn" id="s-books">—</div><div class="sl">Books Available</div></div>
+      <div><div class="sn" id="s-members">—</div><div class="sl">Active Members</div></div>
+      <div><div class="sn" id="s-borrows">—</div><div class="sl">Total Borrows</div></div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="card">
+      <div class="tabs">
+        <div class="tab on" onclick="sw('login')">Sign In</div>
+        <div class="tab" onclick="sw('register')">Register</div>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="form on" id="f-login">
+        <div class="ftitle">Welcome back</div>
+        <div class="fsub">Sign in to access your library account</div>
+        <div class="alert ae" id="l-err"></div>
+        <div class="alert as" id="l-ok"></div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:8px">Quick login demo:</p>
+        <div class="ql">
+          <button class="qb qa" onclick="ql('admin','Admin@1234')">🔑 Admin</button>
+          <button class="qb qb_" onclick="ql('librarian','Lib@1234')">📚 Librarian</button>
+          <button class="qb qs" onclick="ql('ali_hassan','Student@1234')">🎓 Student</button>
+        </div>
+        <div class="fg"><label>Email or Username</label><input class="fi" id="l-id" placeholder="admin / librarian / ali_hassan"></div>
+        <div class="fg">
+          <label>Password <a class="flink" href="#" onclick="sw('forgot');return false">Forgot?</a></label>
+          <div class="ig"><input class="fi" id="l-pw" type="password" placeholder="••••••••" onkeypress="if(event.key==='Enter')login()"><span class="iico" onclick="tp('l-pw',this)">👁</span></div>
+        </div>
+        <div class="cr"><input type="checkbox" id="rm"><label for="rm">Remember me for 30 days</label></div>
+        <button class="btn" id="l-btn" onclick="login()">Sign In</button>
+        <div class="ffoot">No account? <a href="#" onclick="sw('register');return false">Register here</a></div>
+      </div>
+
+      <!-- FORGOT -->
+      <div class="form" id="f-forgot">
+        <div class="ftitle">Reset Password</div>
+        <div class="fsub">We'll send you a reset token</div>
+        <div class="alert ae" id="fp-err"></div><div class="alert as" id="fp-ok"></div>
+        <div class="fg"><label>Email Address</label><input class="fi" id="fp-em" type="email" placeholder="your@email.com"></div>
+        <button class="btn" id="fp-btn" onclick="forgot()">Send Reset Link</button>
+        <div class="ffoot"><a href="#" onclick="sw('login');return false">← Back to sign in</a></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div class="form" id="f-register">
+        <div class="ftitle">Create Account</div>
+        <div class="fsub">Free for all students</div>
+        <div class="alert ae" id="r-err"></div><div class="alert as" id="r-ok"></div>
+        <div class="fr">
+          <div class="fg"><label>Full Name</label><input class="fi" id="r-name" placeholder="Your Name"></div>
+          <div class="fg"><label>Username</label><input class="fi" id="r-user" placeholder="username"></div>
+        </div>
+        <div class="fg"><label>Email</label><input class="fi" id="r-em" type="email" placeholder="you@student.edu.pk"></div>
+        <div class="fr">
+          <div class="fg"><label>Student ID</label><input class="fi" id="r-sid" placeholder="21-BSCS-001"></div>
+          <div class="fg"><label>Phone</label><input class="fi" id="r-ph" placeholder="0300-0000000"></div>
+        </div>
+        <div class="fg">
+          <label>Password</label>
+          <div class="ig"><input class="fi" id="r-pw" type="password" placeholder="Min 8 chars, A-z+0-9" oninput="pstr()"><span class="iico" onclick="tp('r-pw',this)">👁</span></div>
+          <div class="pbar" id="pb"></div>
+        </div>
+        <div class="fg"><label>Confirm Password</label><input class="fi" id="r-pw2" type="password" placeholder="Repeat password"></div>
+        <div class="cr"><input type="checkbox" id="ag"><label for="ag">I agree to the <a href="#" style="color:var(--gold)">Terms</a></label></div>
+        <button class="btn" id="r-btn" onclick="register()">Create Account</button>
+        <div class="ffoot">Have account? <a href="#" onclick="sw('login');return false">Sign in</a></div>
+      </div>
+
+      <!-- OTP -->
+      <div class="form" id="f-otp">
+        <div class="ftitle">Verify Email</div>
+        <div class="fsub">Enter the 6-digit OTP</div>
+        <div class="alert ae" id="o-err"></div><div class="alert as" id="o-ok"></div>
+        <div class="otp-row">
+          <input class="otp-i" id="o1" maxlength="1" oninput="om(this,'o2')" onkeydown="ob(event,this,'')">
+          <input class="otp-i" id="o2" maxlength="1" oninput="om(this,'o3')" onkeydown="ob(event,this,'o1')">
+          <input class="otp-i" id="o3" maxlength="1" oninput="om(this,'o4')" onkeydown="ob(event,this,'o2')">
+          <input class="otp-i" id="o4" maxlength="1" oninput="om(this,'o5')" onkeydown="ob(event,this,'o3')">
+          <input class="otp-i" id="o5" maxlength="1" oninput="om(this,'o6')" onkeydown="ob(event,this,'o4')">
+          <input class="otp-i" id="o6" maxlength="1" onkeydown="ob(event,this,'o5')">
+        </div>
+        <p id="otp-hint" style="text-align:center;font-size:12px;color:var(--gold);margin-bottom:12px"></p>
+        <button class="btn" id="o-btn" onclick="verifyOtp()">Verify &amp; Login</button>
+        <div class="ffoot"><a href="#" onclick="sw('register');return false">← Back</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let pendingUid=null;
+function sw(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',['login','register'][i]===t));
+  document.querySelectorAll('.form').forEach(f=>f.classList.remove('on'));
+  const map={login:'f-login',register:'f-register',forgot:'f-forgot',otp:'f-otp'};
+  document.getElementById(map[t])?.classList.add('on');
+}
+function tp(id,btn){const el=document.getElementById(id);el.type=el.type==='password'?'text':'password';btn.textContent=el.type==='password'?'👁':'🙈';}
+function msg(id,txt,type='e'){const el=document.getElementById(id);el.textContent=txt;el.className=`alert ${type==='e'?'ae':'as'} on`;setTimeout(()=>el.classList.remove('on'),5000);}
+function ld(id,on,txt=''){const b=document.getElementById(id);if(on){b._t=b.textContent;b.innerHTML='<span class="spin">⟳</span> …';b.disabled=true;}else{b.textContent=b._t||txt;b.disabled=false;}}
+function pstr(){const p=document.getElementById('r-pw').value,bar=document.getElementById('pb');let s=0;if(p.length>=8)s++;if(/[A-Z]/.test(p))s++;if(/[a-z]/.test(p))s++;if(/\d/.test(p))s++;if(/\W/.test(p))s++;const c=['#e05c6b','#e07a3a','#e0c030','#3ecf8e','#22d48f'];bar.style.cssText=`background:${c[s-1]||'var(--border)'};width:${s*20}%;height:4px;border-radius:2px;margin-top:7px;transition:all .3s`;}
+function ql(u,p){document.getElementById('l-id').value=u;document.getElementById('l-pw').value=p;login();}
+async function login(){
+  const id=document.getElementById('l-id').value.trim(),pw=document.getElementById('l-pw').value,rm=document.getElementById('rm').checked;
+  if(!id||!pw)return msg('l-err','Please fill in all fields');
+  ld('l-btn',true);
+  try{
+    const d=await(await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:id,password:pw,rememberMe:rm})})).json();
+    if(d.success){localStorage.setItem('lms_token',d.token);localStorage.setItem('lms_user',JSON.stringify(d.user));msg('l-ok','Login successful! Redirecting…','s');setTimeout(()=>location.href=`/pages/${d.user.role}-dashboard.html`,500);}
+    else{msg('l-err',d.message);ld('l-btn',false,'Sign In');}
+  }catch(e){msg('l-err','Server error. Please try again.');ld('l-btn',false,'Sign In');}
+}
+async function register(){
+  const full_name=document.getElementById('r-name').value.trim(),username=document.getElementById('r-user').value.trim(),email=document.getElementById('r-em').value.trim(),student_id=document.getElementById('r-sid').value.trim(),phone=document.getElementById('r-ph').value.trim(),password=document.getElementById('r-pw').value,p2=document.getElementById('r-pw2').value,ag=document.getElementById('ag').checked;
+  if(!full_name||!username||!email||!password)return msg('r-err','Fill all required fields');
+  if(password!==p2)return msg('r-err','Passwords do not match');
+  if(!ag)return msg('r-err','Accept the terms first');
+  if(!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password))return msg('r-err','Password needs uppercase, lowercase & number');
+  ld('r-btn',true);
+  try{
+    const d=await(await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name,username,email,student_id,phone,password})})).json();
+    if(d.success){pendingUid=d.user_id;document.getElementById('otp-hint').textContent=`Demo OTP: ${d.otp}`;msg('r-ok','Account created! Check OTP.','s');setTimeout(()=>sw('otp'),700);}
+    else msg('r-err',d.message);
+  }catch(e){msg('r-err','Server error');}
+  ld('r-btn',false,'Create Account');
+}
+function om(el,nid){if(el.value&&nid)document.getElementById(nid)?.focus();}
+function ob(e,el,pid){if(e.key==='Backspace'&&!el.value&&pid)document.getElementById(pid)?.focus();}
+async function verifyOtp(){
+  const otp=['o1','o2','o3','o4','o5','o6'].map(i=>document.getElementById(i).value).join('');
+  if(otp.length!==6)return msg('o-err','Enter all 6 digits');
+  ld('o-btn',true);
+  try{
+    const d=await(await fetch('/api/auth/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:pendingUid,otp})})).json();
+    if(d.success){localStorage.setItem('lms_token',d.token);localStorage.setItem('lms_user',JSON.stringify(d.user));msg('o-ok','Verified! 🎉','s');setTimeout(()=>location.href='/pages/student-dashboard.html',700);}
+    else msg('o-err',d.message);
+  }catch(e){msg('o-err','Error');}
+  ld('o-btn',false,'Verify & Login');
+}
+async function forgot(){
+  const email=document.getElementById('fp-em').value.trim();
+  if(!email)return msg('fp-err','Enter your email');
+  ld('fp-btn',true);
+  try{
+    const d=await(await fetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})})).json();
+    msg('fp-ok',`Done! Token: ${d.reset_token||'sent'}. Visit /pages/reset-password.html?token=…`,'s');
+  }catch(e){msg('fp-err','Error');}
+  ld('fp-btn',false,'Send Reset Link');
+}
+// Load live stats
+fetch('/api/books/stats',{headers:{Authorization:'Bearer '+localStorage.getItem('lms_token')||''}}).then(r=>r.json()).then(d=>{if(d.success){document.getElementById('s-books').textContent=d.stats.total||'—';document.getElementById('s-borrows').textContent=d.stats.borrowed||'—';}}).catch(()=>{});
+fetch('/api/admin/dashboard',{headers:{Authorization:'Bearer '+localStorage.getItem('lms_token')||''}}).then(r=>r.json()).then(d=>{if(d.success)document.getElementById('s-members').textContent=d.stats.totalMembers||'—';}).catch(()=>{});
+// Redirect if already logged in
+try{const u=JSON.parse(localStorage.getItem('lms_user')||'null');if(u?.role)location.href=`/pages/${u.role}-dashboard.html`;}catch(e){localStorage.clear();}
+</script>
+</body>
+</html>

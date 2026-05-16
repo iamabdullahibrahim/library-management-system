@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Student Dashboard — LibraryOS</title>
+<link rel="stylesheet" href="/css/dashboard.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="logo"><div class="logo-icon">📚</div><div class="logo-name">Library<span>OS</span></div></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item active" data-nav="home" onclick="navigate('home')"><span class="nav-icon">🏠</span>Home</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">My Library</div>
+      <button class="nav-item" data-nav="myborrowed" onclick="navigate('myborrowed')"><span class="nav-icon">📖</span>My Books</button>
+      <button class="nav-item" data-nav="wishlist" onclick="navigate('wishlist')"><span class="nav-icon">❤️</span>Wishlist</button>
+      <button class="nav-item" data-nav="history" onclick="navigate('history')"><span class="nav-icon">🕐</span>History</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Browse</div>
+      <button class="nav-item" data-nav="catalog" onclick="navigate('catalog')"><span class="nav-icon">🔍</span>Book Catalog</button>
+      <button class="nav-item" data-nav="profile" onclick="navigate('profile')"><span class="nav-icon">👤</span>My Profile</button>
+    </div>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="user-pill" onclick="navigate('profile')">
+      <div class="user-avatar u-avatar"></div>
+      <div class="user-info"><div class="user-name u-name"></div><div class="user-role u-role"></div></div>
+      <div class="role-dot" style="background:var(--gold)"></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <button class="ham" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+    <div class="topbar-title" id="topbar-title">My Library</div>
+    <div class="topbar-actions">
+      <div class="search-box"><span>🔍</span><input placeholder="Search catalog…" oninput="catalogSearch=this.value;if(this.value.length>2){navigate('catalog');loadCatalog(1);}"></div>
+      <div class="icon-btn" onclick="toggleNotifPanel()" title="Notifications">🔔<div class="notif-dot" id="notif-dot" style="display:none"></div></div>
+      <button id="theme-btn" class="theme-btn" onclick="toggleTheme()">🌙</button>
+      <div class="icon-btn" onclick="logout()" title="Logout">🚪</div>
+    </div>
+  </header>
+
+  <!-- Notif Panel -->
+  <div id="notif-panel" style="display:none;position:fixed;top:70px;right:20px;width:300px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);z-index:200;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center">
+      Notifications <button onclick="document.getElementById('notif-panel').style.display='none'" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px">×</button>
+    </div>
+    <div id="notif-list" style="max-height:360px;overflow-y:auto"></div>
+  </div>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div class="page-section active" id="sec-home">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Welcome back, <span class="text-gold u-name"></span> 👋</div>
+          <div style="color:var(--muted);font-size:13px;margin-top:4px" id="home-date"></div>
+        </div>
+        <button class="btn btn-gold" onclick="navigate('catalog')">🔍 Browse Books</button>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="stat-grid" id="home-stats"></div>
+
+      <!-- Active Borrows Cards -->
+      <div style="margin-bottom:24px">
+        <div style="font-size:16px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between">
+          📖 Currently Borrowed
+          <button class="btn btn-sm btn-ghost" onclick="navigate('myborrowed')">View All</button>
+        </div>
+        <div id="active-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">
+          <div class="empty-state" style="padding:32px"><div class="empty-icon">📚</div>No active borrows</div>
+        </div>
+      </div>
+
+      <!-- Notifications Banner -->
+      <div id="notif-banners"></div>
+
+      <!-- Recommended / Popular Books -->
+      <div>
+        <div style="font-size:16px;font-weight:600;margin-bottom:14px">🌟 Popular Books</div>
+        <div id="popular-books" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px"></div>
+      </div>
+    </div>
+
+    <!-- MY BORROWED BOOKS -->
+    <div class="page-section" id="sec-myborrowed">
+      <div class="section-header"><div class="section-title">📖 My Borrowed Books</div></div>
+      <div id="borrowed-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px"></div>
+    </div>
+
+    <!-- WISHLIST -->
+    <div class="page-section" id="sec-wishlist">
+      <div class="section-header"><div class="section-title">❤️ My Wishlist</div></div>
+      <div id="wishlist-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page-section" id="sec-history">
+      <div class="section-header"><div class="section-title">🕐 Borrowing History</div></div>
+      <div class="stat-grid" id="hist-stats"></div>
+      <div class="table-wrap">
+        <div class="overflow-table">
+          <table>
+            <thead><tr><th>Book</th><th>Borrowed</th><th>Due Date</th><th>Returned</th><th>Fine</th><th>Status</th></tr></thead>
+            <tbody id="hist-tbl"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATALOG -->
+    <div class="page-section" id="sec-catalog">
+      <div class="section-header"><div class="section-title">🔍 Book Catalog</div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+        <input class="fi" style="flex:1;min-width:200px" placeholder="🔍 Search by title, author, ISBN…" oninput="catalogSearch=this.value;loadCatalog(1)" id="cat-search">
+        <select class="fi" style="width:160px" onchange="catalogGenre=this.value;loadCatalog(1)" id="cat-genre">
+          <option value="">All Genres</option>
+        </select>
+        <select class="fi" style="width:150px" onchange="catalogAvail=this.value;loadCatalog(1)">
+          <option value="">All</option>
+          <option value="true">Available Now</option>
+          <option value="false">Unavailable</option>
+        </select>
+        <select class="fi" style="width:150px" onchange="catalogSort=this.value;loadCatalog(1)">
+          <option value="title">Sort: Title</option>
+          <option value="author">Sort: Author</option>
+          <option value="newest">Sort: Newest</option>
+          <option value="popular">Sort: Popular</option>
+        </select>
+      </div>
+
+      <!-- Genre chips -->
+      <div id="genre-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px"></div>
+
+      <div id="catalog-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px"></div>
+      <div class="pagination" id="catalog-pg" style="margin-top:20px;justify-content:center"></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="page-section" id="sec-profile">
+      <div class="section-header"><div class="section-title">👤 My Profile</div></div>
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:20px">
+        <div>
+          <div class="card-box" style="text-align:center">
+            <div class="avatar u-avatar" style="width:80px;height:80px;font-size:28px;margin:0 auto 14px"></div>
+            <div style="font-size:17px;font-weight:600" class="u-name"></div>
+            <div style="color:var(--muted);font-size:12px" class="u-role"></div>
+            <div class="divider"></div>
+            <label class="btn btn-ghost" style="width:100%;cursor:pointer;justify-content:center">
+              📷 Change Photo<input type="file" accept="image/*" style="display:none" onchange="uploadPic(this)">
+            </label>
+            <button class="btn btn-danger" onclick="logout()" style="width:100%;margin-top:8px;justify-content:center">🚪 Logout</button>
+          </div>
+          <div class="card-box" style="margin-top:16px" id="member-card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted)">LIBRARY CARD</div>
+            <div id="lib-card-details"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card-box">
+            <div style="font-weight:600;margin-bottom:14px">Edit Profile</div>
+            <div class="form-grid">
+              <div class="fg"><label class="lbl">Full Name</label><input class="fi" id="prof-name"></div>
+              <div class="fg"><label class="lbl">Phone</label><input class="fi" id="prof-phone"></div>
+              <div class="fg" style="grid-column:1/-1"><label class="lbl">Address</label><input class="fi" id="prof-addr"></div>
+            </div>
+            <button class="btn btn-gold" onclick="saveProfile()" style="margin-top:12px">Save Changes</button>
+          </div>
+          <div class="card-box">
+            <div style="font-weight:600;margin-bottom:14px">Change Password</div>
+            <div class="form-grid">
+              <div class="fg"><label class="lbl">Current Password</label><input class="fi" id="pw-cur" type="password"></div>
+              <div class="fg"><label class="lbl">New Password</label><input class="fi" id="pw-new" type="password"></div>
+              <div class="fg"><label class="lbl">Confirm New</label><input class="fi" id="pw-con" type="password"></div>
+            </div>
+            <button class="btn btn-ghost" onclick="changePw()" style="margin-top:12px">Update Password</button>
+          </div>
+          <div class="card-box">
+            <div style="font-weight:600;margin-bottom:12px">📊 My Activity</div>
+            <div style="height:200px"><canvas id="activity-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- Book Detail Modal -->
+<div class="modal-overlay" id="modal-book">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-book-title">Book Details</div>
+      <button class="modal-close" onclick="closeModal('modal-book')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-book-body">Loading…</div>
+    <div class="modal-foot" id="modal-book-foot"></div>
+  </div>
+</div>
+
+<script src="/js/dashboard.js"></script>
+<script>
+const u = guardAuth(['student']);
+renderUserInfo();
+document.getElementById('home-date').textContent = new Date().toLocaleDateString('en-PK',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+let catalogSearch='', catalogGenre='', catalogAvail='', catalogSort='title', catalogPage=1;
+let myBorrows=[], myWishlist=[];
+
+// ─── HOME ────────────────────────────────────────────────────────
+async function init_home(){
+  const [br, notifs] = await Promise.all([
+    api('GET','/api/borrow/my'),
+    api('GET','/api/admin/notifications')
+  ]);
+
+  if(br.success){
+    myBorrows = br.records;
+    const active = myBorrows.filter(r=>r.status==='borrowed');
+    const overdue = active.filter(r=>r.is_overdue);
+    const pendingFine = myBorrows.reduce((s,r)=>s+(r.current_fine||r.fine||0),0);
+    const totalRead = myBorrows.filter(r=>r.status==='returned').length;
+
+    document.getElementById('home-stats').innerHTML = `
+      <div class="stat-card blue"><div class="stat-icon">📖</div><div class="stat-label">Currently Reading</div><div class="stat-value">${active.length}</div><div class="stat-sub">of 3 max allowed</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-label">Books Read</div><div class="stat-value">${totalRead}</div><div class="stat-sub">All time</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-label">Overdue</div><div class="stat-value">${overdue.length}</div><div class="stat-sub">${overdue.length>0?'Return ASAP!':'All on time 🎉'}</div></div>
+      <div class="stat-card gold"><div class="stat-icon">💰</div><div class="stat-label">Pending Fine</div><div class="stat-value">₨${pendingFine}</div><div class="stat-sub">${pendingFine>0?'Please pay at desk':'No fines!'}</div></div>
+    `;
+
+    // Active borrow cards
+    if(active.length>0){
+      document.getElementById('active-cards').innerHTML = active.map(r=>borrowCard(r)).join('');
+    } else {
+      document.getElementById('active-cards').innerHTML = `<div class="empty-state" style="padding:32px;grid-column:1/-1"><div class="empty-icon">📚</div><div>No books borrowed yet</div><button class="btn btn-gold" onclick="navigate('catalog')" style="margin-top:12px">Browse Catalog</button></div>`;
+    }
+
+    // Notification banners
+    let banners = '';
+    if(overdue.length>0) banners += `<div style="background:var(--danger-bg);border:1px solid rgba(224,92,107,.3);border-radius:10px;padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;gap:12px"><span style="font-size:20px">⚠️</span><div><div style="font-weight:600;font-size:13px">You have ${overdue.length} overdue book(s)!</div><div style="font-size:12px;color:var(--muted)">Return them immediately. Fine: PKR 5 per day.</div></div></div>`;
+    document.getElementById('notif-banners').innerHTML = banners;
+  }
+
+  // Popular books
+  const books = await api('GET','/api/books?sort=popular&limit=6');
+  if(books.success){
+    document.getElementById('popular-books').innerHTML = books.books.map(b=>bookCard(b,true)).join('');
+  }
+}
+
+function borrowCard(r){
+  const today = new Date().toISOString().split('T')[0];
+  const dl = daysLeft(r.due_date);
+  const isOver = r.is_overdue;
+  const urgency = isOver ? 'var(--danger)' : dl<=3 ? 'var(--warn)' : 'var(--success)';
+  return `
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:18px;transition:all .2s" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div style="flex:1"><div style="font-size:15px;font-weight:600;margin-bottom:4px">${r.title}</div><div style="font-size:12px;color:var(--muted)">${r.author}</div></div>
+      <div style="width:48px;height:64px;background:linear-gradient(135deg,var(--bg2),var(--bg3));border-radius:6px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;margin-left:12px">📗</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(255,255,255,.03);border-radius:8px;margin-bottom:10px">
+      <div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Due Date</div><div style="font-size:13px;font-weight:600;color:${urgency};margin-top:2px">${fmtDate(r.due_date)}</div></div>
+      <div style="text-align:right"><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${isOver?'Overdue by':'Days Left'}</div><div style="font-size:20px;font-weight:700;color:${urgency}">${Math.abs(dl)}</div></div>
+    </div>
+    ${r.current_fine>0?`<div style="background:var(--danger-bg);border:1px solid rgba(224,92,107,.2);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--danger);margin-bottom:10px">⚠️ Current fine: <b>₨${r.current_fine}</b></div>`:''}
+    <div style="display:flex;gap:8px">
+      ${r.genre?`<span class="badge badge-muted">${r.genre}</span>`:''}
+      ${isOver?'<span class="badge badge-red">Overdue</span>':'<span class="badge badge-blue">Borrowed</span>'}
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">Borrowed: ${fmtDate(r.borrow_date)} · Record #${r.record_id}</div>
+  </div>`;
+}
+
+function bookCard(b, small=false){
+  const colors=['#c9a227','#5b9cf6','#3ecf8e','#e05c6b','#a78bfa','#f0a940'];
+  const col = colors[b.book_id%colors.length];
+  return `
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;cursor:pointer;transition:all .25s" onclick="viewBook(${b.book_id})" onmouseover="this.style.borderColor='${col}50';this.style.transform='translateY(-3px)'" onmouseout="this.style.borderColor='var(--border)';this.style.transform='none'">
+    <div style="height:${small?100:130}px;background:linear-gradient(135deg,${col}20,${col}08);display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--border)">
+      <span style="font-size:${small?32:42}px">📚</span>
+      ${b.available_copies>0?'':'<div style="position:absolute;top:8px;right:8px"><span class="badge badge-red">Out</span></div>'}
+      ${b.available_copies>0?`<div style="position:absolute;top:8px;right:8px"><span class="badge badge-green">${b.available_copies} left</span></div>`:''}
+    </div>
+    <div style="padding:${small?10:14}px">
+      <div style="font-size:${small?12:13}px;font-weight:600;margin-bottom:4px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${b.title}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${b.author}</div>
+      ${b.genre?`<span class="badge badge-muted" style="font-size:10px">${b.genre}</span>`:''}
+    </div>
+  </div>`;
+}
+
+// ─── MY BOOKS ───────────────────────────────────────────────────
+async function init_myborrowed(){
+  const d = await api('GET','/api/borrow/my');
+  if(!d.success) return;
+  myBorrows = d.records;
+  const active = myBorrows.filter(r=>r.status==='borrowed');
+  if(active.length){
+    document.getElementById('borrowed-cards').innerHTML = active.map(r=>borrowCard(r)).join('');
+  } else {
+    document.getElementById('borrowed-cards').innerHTML = `<div class="empty-state" style="padding:60px;grid-column:1/-1"><div class="empty-icon">📚</div><p>You have no active borrows</p><button class="btn btn-gold" onclick="navigate('catalog')" style="margin-top:12px">Browse Books</button></div>`;
+  }
+}
+
+// ─── WISHLIST ───────────────────────────────────────────────────
+async function init_wishlist(){
+  const d = await api('GET','/api/admin/wishlist');
+  if(!d.success) return;
+  myWishlist = d.wishlist;
+  if(myWishlist.length){
+    document.getElementById('wishlist-cards').innerHTML = myWishlist.map(w=>`
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:16px;display:flex;gap:12px;align-items:flex-start">
+        <div style="font-size:32px">📚</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;margin-bottom:4px">${w.title}</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${w.author}</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            ${availBadge(w.available_copies,0)}
+            <button class="btn btn-sm btn-danger" onclick="removeWishlist(${w.book_id})">✕ Remove</button>
+            ${w.available_copies>0?`<button class="btn btn-sm btn-gold" onclick="viewBook(${w.book_id})">Reserve</button>`:''}
+          </div>
+        </div>
+      </div>`).join('');
+  } else {
+    document.getElementById('wishlist-cards').innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:60px"><div class="empty-icon">❤️</div><p>Your wishlist is empty</p><button class="btn btn-gold" onclick="navigate('catalog')" style="margin-top:12px">Browse Books</button></div>`;
+  }
+}
+async function removeWishlist(bookId){
+  const d = await api('DELETE',`/api/admin/wishlist/${bookId}`);
+  if(d.success){toast('Removed from wishlist','warn');init_wishlist();}
+  else toast(d.message,'error');
+}
+
+// ─── HISTORY ───────────────────────────────────────────────────
+async function init_history(){
+  const d = await api('GET','/api/borrow/my');
+  if(!d.success) return;
+  const records = d.records;
+  const returned = records.filter(r=>r.status==='returned').length;
+  const totalFines = records.reduce((s,r)=>s+(r.fine||0),0);
+  const active = records.filter(r=>r.status==='borrowed').length;
+
+  document.getElementById('hist-stats').innerHTML = `
+    <div class="stat-card gold"><div class="stat-icon">📚</div><div class="stat-label">Total Borrowed</div><div class="stat-value">${records.length}</div></div>
+    <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-label">Returned</div><div class="stat-value">${returned}</div></div>
+    <div class="stat-card blue"><div class="stat-icon">📖</div><div class="stat-label">Active</div><div class="stat-value">${active}</div></div>
+    <div class="stat-card red"><div class="stat-icon">💰</div><div class="stat-label">Total Fines</div><div class="stat-value">₨${totalFines}</div></div>
+  `;
+
+  document.getElementById('hist-tbl').innerHTML = records.length ? records.map(r=>`
+    <tr>
+      <td><div style="font-weight:500">${r.title}</div><div style="font-size:11px;color:var(--muted)">${r.author}</div></td>
+      <td style="font-size:12px">${fmtDate(r.borrow_date)}</td>
+      <td style="font-size:12px;${r.is_overdue?'color:var(--danger);font-weight:600':''}">${fmtDate(r.due_date)}</td>
+      <td style="font-size:12px">${r.return_date?fmtDate(r.return_date):'—'}</td>
+      <td>${r.fine>0?`<span class="text-danger">₨${r.fine}</span>`:r.current_fine>0?`<span class="text-warn">₨${r.current_fine}</span>`:'—'}</td>
+      <td>${statusBadge(r.status)}</td>
+    </tr>`).join('') : '<tr><td colspan="6" class="empty-state">No borrowing history</td></tr>';
+}
+
+// ─── CATALOG ───────────────────────────────────────────────────
+async function init_catalog(){
+  // Load genres for filter
+  const g = await api('GET','/api/books/genres');
+  if(g.success){
+    const sel = document.getElementById('cat-genre');
+    const existing = [...sel.options].map(o=>o.value);
+    g.genres.forEach(gen=>{
+      if(!existing.includes(gen)){
+        const o=document.createElement('option'); o.value=gen; o.textContent=gen; sel.appendChild(o);
+      }
+    });
+    // Genre chips
+    document.getElementById('genre-chips').innerHTML = `
+      <button class="btn btn-sm ${!catalogGenre?'btn-gold':'btn-ghost'}" onclick="catalogGenre='';loadCatalog(1);renderChips()">All</button>
+      ${g.genres.map(gen=>`<button class="btn btn-sm ${catalogGenre===gen?'btn-gold':'btn-ghost'}" onclick="catalogGenre='${gen}';loadCatalog(1);renderChips()">${gen}</button>`).join('')}`;
+  }
+  loadCatalog(1);
+}
+function renderChips(){
+  const chips = document.getElementById('genre-chips');
+  if(chips) chips.querySelectorAll('button').forEach((b,i)=>{
+    const isAll = i===0;
+    b.className = `btn btn-sm ${(isAll&&!catalogGenre)||(b.textContent===catalogGenre)?'btn-gold':'btn-ghost'}`;
+  });
+}
+
+async function loadCatalog(page=1){
+  catalogPage=page;
+  const params = new URLSearchParams({page,limit:18,search:catalogSearch,genre:catalogGenre,available:catalogAvail,sort:catalogSort});
+  const d = await api('GET',`/api/books?${params}`);
+  if(!d.success) return;
+
+  if(d.books.length){
+    document.getElementById('catalog-grid').innerHTML = d.books.map(b=>bookCard(b)).join('');
+  } else {
+    document.getElementById('catalog-grid').innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:60px"><div class="empty-icon">🔍</div><p>No books found</p></div>`;
+  }
+
+  // Pagination
+  const pg = document.getElementById('catalog-pg');
+  if(d.pages > 1){
+    let h = `<button class="pg-btn" ${page<=1?'disabled':''} onclick="loadCatalog(${page-1})">‹</button>`;
+    for(let i=1;i<=d.pages;i++) if(i===1||i===d.pages||Math.abs(i-page)<=1) h+=`<button class="pg-btn ${i===page?'active':''}" onclick="loadCatalog(${i})">${i}</button>`;
+    h+=`<button class="pg-btn" ${page>=d.pages?'disabled':''} onclick="loadCatalog(${page+1})">›</button>`;
+    pg.innerHTML=h;
+  } else pg.innerHTML='';
+}
+
+// ─── BOOK DETAIL MODAL ──────────────────────────────────────────
+async function viewBook(id){
+  openModal('modal-book');
+  document.getElementById('modal-book-body').innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted)"><span class="spin" style="font-size:24px">⟳</span><div style="margin-top:8px;font-size:13px">Loading…</div></div>';
+  document.getElementById('modal-book-foot').innerHTML = '';
+
+  const d = await api('GET',`/api/books/${id}`);
+  if(!d.success){ document.getElementById('modal-book-body').innerHTML='<p style="color:var(--danger)">Failed to load book</p>'; return; }
+  const b = d.book;
+
+  document.getElementById('modal-book-title').textContent = b.title;
+  document.getElementById('modal-book-body').innerHTML = `
+    <div style="display:flex;gap:20px;margin-bottom:18px">
+      <div style="width:90px;height:120px;background:linear-gradient(135deg,rgba(201,162,39,.2),rgba(91,156,246,.1));border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:40px;flex-shrink:0">📚</div>
+      <div style="flex:1">
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px">${b.title}</div>
+        <div style="color:var(--muted);margin-bottom:10px">by <span style="color:var(--text)">${b.author}</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${b.genre?`<span class="badge badge-gold">${b.genre}</span>`:''}
+          ${availBadge(b.available_copies,b.total_copies)}
+          ${b.year?`<span class="badge badge-muted">${b.year}</span>`:''}
+          ${b.pages?`<span class="badge badge-muted">${b.pages} pages</span>`:''}
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div style="background:var(--card);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:.5px;margin-bottom:4px">Publisher</div><div style="font-size:13px">${b.publisher||'—'}</div></div>
+      <div style="background:var(--card);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:.5px;margin-bottom:4px">ISBN</div><div style="font-size:13px">${b.isbn||'—'}</div></div>
+      <div style="background:var(--card);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:.5px;margin-bottom:4px">Language</div><div style="font-size:13px">${b.language||'English'}</div></div>
+      <div style="background:var(--card);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:.5px;margin-bottom:4px">Total Borrows</div><div style="font-size:13px">${b.borrow_count||0}</div></div>
+    </div>
+    ${b.description?`<div style="background:var(--card);border-radius:8px;padding:14px"><div style="font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:.5px;margin-bottom:8px">Description</div><div style="font-size:13px;color:var(--text);line-height:1.7">${b.description}</div></div>`:''}
+  `;
+
+  // Action buttons
+  const inWishlist = myWishlist.some(w=>w.book_id===id);
+  document.getElementById('modal-book-foot').innerHTML = `
+    <button class="btn btn-ghost" onclick="toggleWishlist(${id})" id="wish-btn">${inWishlist?'❤️ In Wishlist':'🤍 Add to Wishlist'}</button>
+    ${b.available_copies<=0?`<button class="btn btn-ghost" onclick="reserveBook(${id})">🔖 Reserve</button>`:''}
+    <button class="btn btn-ghost" onclick="closeModal('modal-book')">Close</button>
+    <div style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px"><span>ℹ️</span>Visit the library desk to borrow this book</div>
+  `;
+}
+
+async function toggleWishlist(bookId){
+  const inWish = myWishlist.some(w=>w.book_id===bookId);
+  if(inWish){
+    const d = await api('DELETE',`/api/admin/wishlist/${bookId}`);
+    if(d.success){toast('Removed from wishlist','warn');myWishlist=myWishlist.filter(w=>w.book_id!==bookId);document.getElementById('wish-btn').textContent='🤍 Add to Wishlist';}
+    else toast(d.message,'error');
+  } else {
+    const d = await api('POST','/api/admin/wishlist',{book_id:bookId});
+    if(d.success){toast('Added to wishlist!');myWishlist.push({book_id:bookId});document.getElementById('wish-btn').textContent='❤️ In Wishlist';}
+    else toast(d.message,'error');
+  }
+}
+
+async function reserveBook(bookId){
+  const d = await api('POST','/api/admin/reservations',{book_id:bookId});
+  if(d.success) toast('Book reserved for 7 days! Visit the library to collect.','success');
+  else toast(d.message,'error');
+}
+
+// ─── PROFILE ───────────────────────────────────────────────────
+async function init_profile(){
+  const d = await api('GET','/api/auth/me');
+  if(!d.success) return;
+  const pu = d.user;
+  document.getElementById('prof-name').value = pu.full_name||'';
+  document.getElementById('prof-phone').value = pu.phone||'';
+  document.getElementById('prof-addr').value = pu.address||'';
+
+  // Library card
+  if(pu.library_card_number){
+    document.getElementById('lib-card-details').innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:12px;color:var(--muted)">Card Number</span><span style="font-size:13px;font-weight:600;color:var(--gold)">${pu.library_card_number}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:12px;color:var(--muted)">Member Type</span><span style="font-size:12px">${pu.member_type||'student'}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:12px;color:var(--muted)">Department</span><span style="font-size:12px">${pu.department||'—'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="font-size:12px;color:var(--muted)">Student ID</span><span style="font-size:12px">${pu.student_id||'—'}</span></div>`;
+  }
+
+  // Activity chart
+  const br = await api('GET','/api/borrow/my');
+  if(br.success){
+    const months={};
+    br.records.forEach(r=>{const m=r.borrow_date?.slice(0,7);if(m)months[m]=(months[m]||0)+1;});
+    const labels=Object.keys(months).slice(-6);
+    const vals=labels.map(l=>months[l]);
+    makeChart('activity-chart','bar',labels,vals,'Books Borrowed');
+  }
+}
+async function saveProfile(){
+  const d = await api('PUT','/api/profile',{full_name:document.getElementById('prof-name').value,phone:document.getElementById('prof-phone').value,address:document.getElementById('prof-addr').value});
+  if(d.success){toast('Profile updated!');const cu=currentUser();if(cu){cu.full_name=document.getElementById('prof-name').value;localStorage.setItem('lms_user',JSON.stringify(cu));renderUserInfo();}}
+  else toast(d.message,'error');
+}
+async function changePw(){
+  const cur=document.getElementById('pw-cur').value,nw=document.getElementById('pw-new').value,con=document.getElementById('pw-con').value;
+  if(!cur||!nw) return toast('Fill in all fields','error');
+  if(nw!==con) return toast('Passwords do not match','error');
+  const d = await api('POST','/api/auth/change-password',{current_password:cur,new_password:nw});
+  if(d.success) toast('Password changed!'); else toast(d.message,'error');
+}
+async function uploadPic(input){
+  if(!input.files[0]) return;
+  const fd=new FormData(); fd.append('profile_picture',input.files[0]);
+  const r=await fetch('/api/profile/picture',{method:'POST',headers:{Authorization:'Bearer '+token()},body:fd});
+  const d=await r.json();
+  if(d.success){const cu=currentUser();if(cu){cu.profile_picture=d.profile_picture;localStorage.setItem('lms_user',JSON.stringify(cu));renderUserInfo();}toast('Photo updated!');}
+  else toast(d.message,'error');
+}
+
+// ─── Notif Panel ────────────────────────────────────────────────
+function toggleNotifPanel(){ const p=document.getElementById('notif-panel');p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='block')loadNotifications(); }
+
+// ─── Init ───────────────────────────────────────────────────────
+// Load wishlist silently for toggle state
+api('GET','/api/admin/wishlist').then(d=>{ if(d.success) myWishlist=d.wishlist; });
+
+renderUserInfo();
+loadNotifications();
+setInterval(loadNotifications,30000);
+const hash=location.hash.slice(1);
+if(hash) navigate(hash); else navigate('home');
+</script>
+</body>
+</html>
